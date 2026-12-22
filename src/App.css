@@ -1,69 +1,223 @@
-body {
-  overflow: hidden;
-}
 .container {
-  width: 100%;
-  height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
+  /* Largest board that fits both the width and the height of the screen. */
+  --board: clamp(200px, min(100vw - 32px, 100vh - 340px), 420px);
+  --board: clamp(200px, min(100vw - 32px, 100dvh - 340px), 420px);
+  --gap: calc(var(--board) * 0.04);
 
-}
-.box-container {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px;
   display: flex;
-  flex-wrap: wrap;
-  gap: 15px; /* space between boxes */
-  width: calc((100px * 3) + (15px * 2)); /* 3 boxes + 2 gaps */
-  height: auto;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+}
+
+.txt-title {
+  margin: 0;
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+.status {
+  margin: 4px 0 20px;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.status-X {
+  color: var(--x-text);
+}
+.status-O {
+  color: var(--o-text);
+}
+.status-D {
+  color: var(--text-muted);
+}
+
+.scores {
+  width: min(100%, 420px);
+  margin: 0 0 20px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.score {
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background-color: var(--surface);
+  text-align: center;
+  transition: border-color 0.2s;
+}
+.score dt {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.score dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.score-X dd {
+  color: var(--x-text);
+}
+.score-O dd {
+  color: var(--o-text);
+}
+.score-X.is-active {
+  border-color: var(--x);
+}
+.score-O.is-active {
+  border-color: var(--o);
+}
+
+.box-container {
+  width: var(--board);
+  height: var(--board);
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: var(--gap);
 }
 .box {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
   display: flex;
   justify-content: center;
   align-items: center;
-  user-select: none;
-  height: 100px;
-  width: 100px;
+  border: none;
   border-radius: 10px;
-  background-color: rgb(70, 70, 70);
-  transition: 0.5s;
+  background-color: var(--surface-raised);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: scale 0.2s, box-shadow 0.2s, opacity 0.2s;
 }
-.box:hover {
-  scale: 1.1;
-  box-shadow: 0px 0px 20px aqua;
+.box[aria-disabled="true"] {
+  cursor: default;
 }
 .box > img {
-  width: 70%;
-  height: 70%;
+  width: 65%;
+  height: 65%;
   object-fit: contain;
+  pointer-events: none;
 }
-.btn{
+.mark {
+  animation: pop 0.18s ease-out;
+}
+.hint {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.box:focus-visible > .hint {
+  opacity: 0.25;
+}
+/* Touch screens keep :hover on the last tapped cell, so only use it with a mouse. */
+@media (hover: hover) {
+  .box[aria-disabled="false"]:hover {
+    scale: 1.05;
+    box-shadow: 0 0 20px aqua;
+  }
+  .box:hover > .hint {
+    opacity: 0.25;
+  }
+}
 
-  margin-top: 40px;
-  background-color: #b9b9b9;
-  border-radius: 15px;
-  padding: 10px 15px;
-  font-size: 25px;
-  border: none;
+.is-over .box:not(.is-win) {
+  opacity: 0.45;
 }
-.txt-title{
-  color: #b9b9b9;
+.box.is-win {
+  scale: 1.05;
 }
-.txt-white{
-  color: white;
+.win-X {
+  box-shadow: 0 0 0 3px var(--x), 0 0 24px var(--x);
 }
-.r-score{
-  margin-left: 50px;
+.win-O {
+  box-shadow: 0 0 0 3px var(--o), 0 0 24px var(--o);
 }
-.l-score{
-  margin-right: 50px;
-}
-.b-score{
-  margin-top: 50px;
-}
-.h-box{
+
+.actions {
+  margin-top: 28px;
   display: flex;
-  align-items: center;
-  /* justify-content: center; */
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.btn {
+  min-height: 44px;
+  padding: 8px 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--surface);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+.btn:hover:not(:disabled) {
+  background-color: var(--surface-raised);
+  border-color: var(--text-muted);
+}
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.btn-primary,
+.btn-primary:hover:not(:disabled) {
+  border-color: var(--text);
+  background-color: var(--text);
+  color: var(--bg);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: #ffffff;
+}
+
+/* Phones held sideways: put the board next to the scores and buttons. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .container {
+    --board: min(100vh - 32px, 50vw - 32px);
+    --board: min(100dvh - 32px, 50vw - 32px);
+
+    display: grid;
+    grid-template-columns: auto minmax(0, 420px);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: 32px;
+    justify-items: center;
+  }
+  .txt-title {
+    grid-area: 1 / 2;
+    align-self: end;
+  }
+  .status {
+    grid-area: 2 / 2;
+  }
+  .scores {
+    grid-area: 3 / 2;
+    margin-bottom: 0;
+  }
+  .actions {
+    grid-area: 4 / 2;
+    margin-top: 20px;
+  }
+  .box-container {
+    grid-area: 1 / 1 / -1;
+    align-self: center;
+  }
+}
+
+@keyframes pop {
+  from {
+    scale: 0.5;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

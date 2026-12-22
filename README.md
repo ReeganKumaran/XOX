@@ -12,9 +12,15 @@ Score tracking:
   
   --> 🤝 Draws
 
-Game reset option
+Scores are saved in the browser and can be reset at any time
+
+Turn indicator, with players taking turns to start each round
+
+Undo the last move or clear the board mid-round
 
 Winning highlight effect
+
+Playable with the keyboard (arrow keys to move, Enter or Space to play)
 
 Fully responsive and styled UI
 
@@ -23,7 +29,7 @@ Fully responsive and styled UI
 Step 1: Clone the repo:
 
     git clone https://github.com/ReeganKumaran/XOX.git
-    cd tic-tac-toe-react
+    cd XOX
 
 Step 2: Install dependencies:
    
@@ -32,6 +38,11 @@ Step 2: Install dependencies:
 Step 3: Run the project:
 
     npm run dev
+
+Run the checks (optional):
+
+    npm run lint
+    npm test
 
 📦 Built With
   

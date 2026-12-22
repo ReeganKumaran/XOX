@@ -1,94 +1,161 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import X from "./../src/assets/X.png";
 import O from "./../src/assets/O.png";
+import {
+  EMPTY_SCORE,
+  getBoard,
+  getNeighbour,
+  getOutcome,
+  otherPlayer,
+  parseScore,
+} from "../src/game.js";
+
+const MARKS = { X, O };
+const SCORE_KEY = "xox-score";
+
+// Storage throws when it is blocked (e.g. strict privacy settings); the game
+// still works then, it just forgets the score on reload.
+function loadScore() {
+  try {
+    return parseScore(localStorage.getItem(SCORE_KEY));
+  } catch {
+    return EMPTY_SCORE;
+  }
+}
+
+function saveScore(score) {
+  try {
+    localStorage.setItem(SCORE_KEY, JSON.stringify(score));
+  } catch {
+    // Nothing to do: see loadScore.
+  }
+}
+
+function getStatus(winner, player) {
+  if (winner === "D") return "It's a draw!";
+  if (winner) return `${winner} wins!`;
+  return `${player}'s turn`;
+}
 
 function TicTacToe() {
-  const boxs = Array.from({ length: 9 }, () => useRef(null));
-  const [data, setData] = useState(Array(9).fill(""));
-  const [count, setCount] = useState(0);
-  const [result, setResult] = useState("Tic Tac Toe");
-  const [lock, setLock] = useState(false);
-  const [score, setScore] = useState({
-    X: 0,
-    O: 0,
-    D: 0,
-  });
-  function handleClick(e, num) {
-    if (data[num - 1] != "" || lock) return;
-    const temp = [...data];
-    temp[num - 1] = count % 2 == 0 ? "X" : "O";
-    setData(temp);
-    e.currentTarget.innerHTML = `<img src=${
-      count % 2 == 0 ? X : O
-    } alt="Image" />`;
-    setCount((prev) => prev + 1);
-  }
-  const handleResult = (num) => {
-    setLock(true);
-    if (num == "D") {
-      setResult(`Match Draw`);
-      setScore((prev) => ({ ...prev, [num]: prev[num] + 1 }));
-    } else {
-      setResult(`${data[num]} has Win`);
-      console.log(score[data[num]]);
-      setScore((prev) => ({ ...prev, [data[num]]: prev[data[num]] + 1 }));
+  const cells = useRef([]);
+  const [starter, setStarter] = useState("X");
+  const [moves, setMoves] = useState([]);
+  const [score, setScore] = useState(loadScore);
+
+  const board = getBoard(moves, starter);
+  const { winner, cells: winningCells } = getOutcome(board);
+  const player = moves.length % 2 === 0 ? starter : otherPlayer(starter);
+
+  useEffect(() => saveScore(score), [score]);
+
+  const focusCell = (cell) => cells.current[cell]?.focus({ preventScroll: true });
+
+  const handlePlay = (cell) => {
+    if (winner || board[cell] !== "") return;
+    const nextMoves = [...moves, cell];
+    const { winner: result } = getOutcome(getBoard(nextMoves, starter));
+    setMoves(nextMoves);
+    if (result) {
+      setScore((prev) => ({ ...prev, [result]: prev[result] + 1 }));
     }
   };
-  useEffect(() => {
-    if (data[0] !== "" && data[0] === data[1] && data[1] === data[2]) {
-      handleResult(0);
-    } else if (data[3] !== "" && data[3] === data[4] && data[4] === data[5]) {
-      handleResult(3);
-    } else if (data[6] !== "" && data[6] === data[7] && data[7] === data[8]) {
-      handleResult(6);
-    } else if (data[0] !== "" && data[0] === data[3] && data[3] === data[6]) {
-      handleResult(0);
-    } else if (data[1] !== "" && data[1] === data[4] && data[4] === data[7]) {
-      handleResult(1);
-    } else if (data[2] !== "" && data[2] === data[5] && data[5] === data[8]) {
-      handleResult(2);
-    } else if (data[0] !== "" && data[0] === data[4] && data[4] === data[8]) {
-      handleResult(0);
-    } else if (data[2] !== "" && data[2] === data[4] && data[4] === data[6]) {
-      handleResult(2);
-    } else if (data.every((cell) => cell !== "")) {
-      handleResult("D");
-    }
-  }, [data]);
+
+  const handleKeyDown = (event, cell) => {
+    const next = getNeighbour(cell, event.key);
+    if (next === null) return;
+    event.preventDefault();
+    focusCell(next);
+  };
+
+  const handleUndo = () => {
+    focusCell(moves.at(-1));
+    setMoves(moves.slice(0, -1));
+  };
+
   const handleClear = () => {
-    setData(Array(9).fill(""));
-    setResult("Tic Tac Toe");
-    boxs.map((data) => {
-      data.current.innerHTML = "";
-    });
-    setLock(false);
+    // Take turns going first, but only once a round has been played out.
+    if (winner) setStarter(otherPlayer(starter));
+    setMoves([]);
+    focusCell(0);
   };
+
+  const scores = [
+    { key: "X", label: "X wins" },
+    { key: "D", label: "Draws" },
+    { key: "O", label: "O wins" },
+  ];
+
   return (
-    <div className="container">
-      <h1 className="txt-title">{result}</h1>
-      <div className="h-box">
-        <h1 className="txt-title l-score">{`X Win's ${score.X}`}</h1>
+    <main className="container">
+      <h1 className="txt-title">Tic Tac Toe</h1>
+      <p className={`status status-${winner ?? player}`} role="status">
+        {getStatus(winner, player)}
+      </p>
 
-        <div className="box-container">
-          {boxs.map((ref, id) => (
-            <div
-              key={id}
-              ref={ref}
-              onClick={(e) => {
-                handleClick(e, id + 1);
-              }}
-              className="box"
-            ></div>
-          ))}
-        </div>
+      <dl className="scores">
+        {scores.map(({ key, label }) => (
+          <div
+            key={key}
+            className={`score score-${key} ${!winner && key === player ? "is-active" : ""}`}
+          >
+            <dt>{label}</dt>
+            <dd>{score[key]}</dd>
+          </div>
+        ))}
+      </dl>
 
-        <h1 className="txt-title r-score">{`O Win's ${score.O}`}</h1>
+      <div
+        className={`box-container ${winner ? "is-over" : ""}`}
+        role="group"
+        aria-label="Game board"
+      >
+        {board.map((mark, cell) => (
+          <button
+            key={cell}
+            ref={(node) => {
+              cells.current[cell] = node;
+            }}
+            type="button"
+            className={`box ${winningCells.includes(cell) ? `is-win win-${mark}` : ""}`}
+            // aria-disabled instead of disabled, so keyboard focus is not lost.
+            aria-disabled={Boolean(winner) || mark !== ""}
+            aria-label={`Row ${Math.floor(cell / 3) + 1}, column ${(cell % 3) + 1}, ${
+              mark || "empty"
+            }`}
+            onClick={() => handlePlay(cell)}
+            onKeyDown={(event) => handleKeyDown(event, cell)}
+          >
+            {mark && <img className="mark" src={MARKS[mark]} alt="" draggable="false" />}
+            {!mark && !winner && (
+              <img className="hint" src={MARKS[player]} alt="" draggable="false" />
+            )}
+          </button>
+        ))}
       </div>
-      <h1 className="txt-title b-score">{`Draw's ${score.D}`}</h1>
-      <button onClick={handleClear} className="btn">
-        Clear
-      </button>
-    </div>
+
+      <div className="actions">
+        <button
+          type="button"
+          onClick={handleClear}
+          disabled={moves.length === 0}
+          className={`btn ${winner ? "btn-primary" : ""}`}
+        >
+          {winner ? "Play again" : "Clear"}
+        </button>
+        <button
+          type="button"
+          onClick={handleUndo}
+          disabled={moves.length === 0 || Boolean(winner)}
+          className="btn"
+        >
+          Undo
+        </button>
+        <button type="button" onClick={() => setScore(EMPTY_SCORE)} className="btn">
+          Reset scores
+        </button>
+      </div>
+    </main>
   );
 }
 
